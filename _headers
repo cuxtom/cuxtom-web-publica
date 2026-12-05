@@ -1,0 +1,17 @@
+# Cabeceras de seguridad y caché.
+# GitHub Pages las ignora; se activarán solas si algún día la web pasa a Cloudflare Pages.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Archivos con nombre único: se pueden guardar en caché un año
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# El panel de edición no debe aparecer en buscadores
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache

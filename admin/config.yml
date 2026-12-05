@@ -1,0 +1,268 @@
+# Configuración de Sveltia CMS para cuxtom.com
+# Lo único que hay que cambiar al principio es cuxtom/cuxtom-web (tu usuario de GitHub y el repositorio).
+
+backend:
+  name: github
+  repo: cuxtom/cuxtom-web
+  branch: main
+  # Para entrar con un botón de GitHub en lugar de con token, despliega sveltia-cms-auth
+  # en Cloudflare Workers y pon aquí su dirección:
+  # base_url: https://sveltia-cms-auth.TU-SUBDOMINIO.workers.dev
+
+site_url: https://cuxtom.com
+display_url: https://cuxtom.com
+logo_url: /favicon.svg
+
+# Imágenes de Ajustes y Sobre mí (las de vídeos y notas se guardan junto a cada entrada)
+media_folder: src/assets/media
+public_folder: /src/assets/media
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: '-'
+
+collections:
+  # ------------------------------------------------------------------ VÍDEOS
+  - name: videos
+    label: Vídeos
+    label_singular: Vídeo
+    description: Una entrada por vídeo de YouTube. Los vídeos nuevos del canal llegan solos como borrador cada mañana.
+    folder: src/content/videos
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    create: true
+    identifier_field: titulo
+    slug: '{{numero}}-{{titulo}}'
+    summary: 'Nº {{numero}} · {{titulo}}'
+    sortable_fields: [fecha, numero, titulo]
+    view_filters:
+      - { label: Borradores, field: borrador, pattern: true }
+      - { label: Conversaciones, field: formato, pattern: Conversaciones }
+      - { label: En uso, field: formato, pattern: En uso }
+      - { label: Detrás, field: formato, pattern: Detrás }
+    fields:
+      - name: youtube
+        label: Enlace de YouTube
+        widget: string
+        hint: Pega la URL del vídeo (youtube.com/watch?v=… o youtu.be/…).
+        pattern: ['(youtube\.com|youtu\.be)/', 'Tiene que ser un enlace de YouTube']
+      - name: numero
+        label: Número
+        widget: string
+        hint: '006, 007… en orden de publicación. Sale como «— Nº 006».'
+        pattern: ['^\d{3,}$', 'Tres cifras, por ejemplo 007']
+      - name: titulo
+        label: Título
+        widget: string
+        hint: El de YouTube u otro más sobrio para la web.
+      - name: formato
+        label: Formato
+        widget: select
+        options: [Conversaciones, En uso, Detrás]
+      - name: fecha
+        label: Fecha de publicación
+        widget: datetime
+        format: 'YYYY-MM-DDTHH:mm:ssZ'
+        default: '{{now}}'
+        hint: Si pones una fecha futura, el vídeo aparecerá solo en la web a esa hora (se revisa cada hora).
+      - name: duracion
+        label: Duración
+        widget: string
+        required: false
+        hint: 'Formato 12:34. Se rellena sola al importar si hay clave de la API de YouTube.'
+      - name: fotograma
+        label: Fotograma
+        widget: image
+        required: false
+        hint: 'Imagen 16:9, mínimo 1920 × 1080. Al importar se usa la miniatura de YouTube.'
+      - name: fotograma_alt
+        label: Descripción del fotograma
+        widget: string
+        required: false
+        hint: Una frase que describa lo que se ve (accesibilidad y Google).
+      - name: body
+        label: Resumen
+        widget: markdown
+        required: false
+        buttons: [bold, italic, link, bulleted-list]
+        hint: 'Dos párrafos: qué cuentas, por qué lo grabaste y para quién.'
+      - name: capitulos
+        label: Capítulos
+        label_singular: Capítulo
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{tiempo}} · {{titulo}}'
+        hint: Se rellenan solos con las marcas de tiempo de la descripción de YouTube.
+        fields:
+          - { name: tiempo, label: Tiempo, widget: string, hint: '00:00 o 1:02:03' }
+          - { name: titulo, label: Título, widget: string }
+      - name: equipo
+        label: Equipo y apps
+        label_singular: Elemento
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{tipo}} · {{nombre}}'
+        fields:
+          - name: tipo
+            label: Tipo
+            widget: select
+            options: [Cámara, Objetivo, Sonido, Luz, Soporte, Edición, App, Otro]
+          - { name: nombre, label: Nombre, widget: string }
+          - { name: porque, label: Por qué, widget: string, required: false, hint: Una frase. }
+          - { name: enlace, label: Enlace, widget: string, required: false, hint: 'Dirección del producto (https://…).' }
+          - { name: afiliado, label: Es enlace de afiliado, widget: boolean, default: false, hint: 'Muestra la etiqueta «Afiliado» y el aviso de comisión.' }
+      - name: rodaje
+        label: Desde el rodaje
+        label_singular: Foto
+        widget: list
+        required: false
+        collapsed: true
+        hint: 'Entre 2 y 8 fotos verticales 4:5, mínimo 1600 × 2000.'
+        fields:
+          - { name: imagen, label: Foto, widget: image }
+          - { name: alt, label: Descripción, widget: string, required: false }
+          - { name: pie, label: Pie de foto, widget: string, required: false }
+      - name: nota
+        label: Nota relacionada
+        widget: relation
+        collection: notas
+        value_field: '{{slug}}'
+        search_fields: [titulo]
+        display_fields: [titulo]
+        required: false
+      - name: borrador
+        label: Borrador
+        widget: boolean
+        default: false
+        hint: Activado = no se publica.
+
+  # ------------------------------------------------------------------ NOTAS
+  - name: notas
+    label: Notas
+    label_singular: Nota
+    folder: src/content/notas
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    create: true
+    identifier_field: titulo
+    slug: '{{titulo}}'
+    summary: '{{titulo}}'
+    sortable_fields: [fecha, titulo]
+    view_filters:
+      - { label: Borradores, field: borrador, pattern: true }
+      - { label: Pensamiento, field: tipo, pattern: Pensamiento }
+      - { label: Proceso, field: tipo, pattern: Proceso }
+      - { label: Recomendación, field: tipo, pattern: Recomendación }
+    fields:
+      - name: titulo
+        label: Título
+        widget: string
+        hint: Una frase que describa, no que prometa.
+      - name: fecha
+        label: Fecha de publicación
+        widget: datetime
+        format: 'YYYY-MM-DDTHH:mm:ssZ'
+        default: '{{now}}'
+        hint: Si pones una fecha futura, la nota aparecerá sola en la web a esa hora (se revisa cada hora).
+      - name: tipo
+        label: Tipo
+        widget: select
+        options: [Pensamiento, Proceso, Recomendación]
+      - name: entradilla
+        label: Entradilla
+        widget: string
+        required: false
+        hint: Una sola frase. Si la dejas vacía se usa la primera frase del texto.
+      - name: body
+        label: Texto
+        widget: markdown
+        hint: 'Para poner pie a una foto, escribe una línea en cursiva justo debajo. Si enlazas un producto con enlace de afiliado, escribe «(afiliado)» junto al enlace.'
+      - name: cita
+        label: Cita destacada
+        widget: string
+        required: false
+        hint: Una frase del texto, como mucho una por nota. Sale en grande al final.
+      - name: margenes
+        label: Notas al margen
+        label_singular: Margen
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{etiqueta}}'
+        hint: Columna derecha en escritorio y desplegables en móvil.
+        fields:
+          - { name: etiqueta, label: Etiqueta, widget: string, hint: 'Corta: EQUIPO, ENLACE, OJO…' }
+          - { name: texto, label: Texto, widget: text }
+      - name: video
+        label: Vídeo relacionado
+        widget: relation
+        collection: videos
+        value_field: '{{slug}}'
+        search_fields: [titulo, numero]
+        display_fields: [titulo]
+        required: false
+      - name: borrador
+        label: Borrador
+        widget: boolean
+        default: true
+        hint: Desactívalo cuando la nota esté lista para publicarse.
+
+  # ------------------------------------------------------------------ PÁGINAS ÚNICAS
+  - name: paginas
+    label: Ajustes y Sobre mí
+    files:
+      - name: ajustes
+        label: Ajustes del sitio
+        file: src/data/ajustes.json
+        fields:
+          - { name: eslogan, label: Eslogan, widget: string, hint: Encima de la lista de la portada y en el pie. }
+          - { name: lema, label: Lema del pie, widget: string, hint: 'Se parte en dos líneas por el punto.' }
+          - { name: descripcion, label: Descripción para buscadores, widget: text, hint: Unos 150 caracteres. }
+          - { name: fondo, label: Fondo de portada, widget: image, required: false, hint: 'Foto horizontal de tu set, mínimo 2400 × 1350.' }
+          - { name: imagen_compartir, label: Imagen para compartir, widget: image, required: false, hint: '1200 × 630. Vista previa en WhatsApp y redes.' }
+          - name: redes
+            label: Redes
+            widget: object
+            fields:
+              - { name: youtube, label: YouTube, widget: string, required: false }
+              - { name: instagram, label: Instagram, widget: string, required: false }
+              - { name: threads, label: Threads, widget: string, required: false }
+          - name: carta
+            label: Carta por email
+            widget: object
+            fields:
+              - { name: activa, label: Mostrar el formulario, widget: boolean, default: false }
+              - { name: url, label: Dirección del formulario del servicio, widget: string, required: false, hint: 'En Brevo: Contactos › Formularios › tu formulario › Compartir › HTML. Copia la dirección que va en action="https://….sibforms.com/serve/…".' }
+      - name: sobre
+        label: Sobre mí
+        file: src/data/sobre-mi.json
+        fields:
+          - { name: frase, label: Frase destacada, widget: string }
+          - { name: texto, label: Texto, widget: text, hint: 'Uno o dos párrafos, separados por una línea en blanco.' }
+          - { name: foto, label: Foto, widget: image, required: false, hint: Retrato real con luz natural (opcional). }
+
+  # ------------------------------------------------------------------ TEXTOS LEGALES
+  - name: legal
+    label: Privacidad y aviso legal
+    files:
+      - name: privacidad
+        label: Privacidad y cookies
+        file: src/content/legal/privacidad.md
+        fields:
+          - { name: titulo, label: Título, widget: string }
+          - { name: actualizado, label: Última actualización, widget: datetime, type: date, format: 'YYYY-MM-DD', hint: Cambia la fecha cada vez que modifiques el texto. }
+          - { name: publicar, label: Publicar, widget: boolean, default: true }
+          - { name: body, label: Texto, widget: markdown, hint: 'Sustituye todo lo que está entre corchetes, por ejemplo [EMAIL DE CONTACTO].' }
+      - name: aviso-legal
+        label: Aviso legal
+        file: src/content/legal/aviso-legal.md
+        fields:
+          - { name: titulo, label: Título, widget: string }
+          - { name: actualizado, label: Última actualización, widget: datetime, type: date, format: 'YYYY-MM-DD' }
+          - { name: publicar, label: Publicar, widget: boolean, default: false, hint: Actívalo si la web te genera ingresos (afiliados, patrocinios, servicios). }
+          - { name: body, label: Texto, widget: markdown, hint: 'Sustituye todo lo que está entre corchetes.' }
